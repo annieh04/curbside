@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import Header from './components/Header'
-//import SearchPage from './pages/SearchPage'
-//import ResultsPage from './pages/ResultsPage'
+import SearchPage from './pages/SearchPage'
+import ResultsPage from './pages/ResultsPage'
 import './App.css'
 
 export default function App() {
@@ -22,7 +22,7 @@ export default function App() {
       {page === 'search' ? (
         <SearchPage hour={hour} setHour={setHour} onFound={handleFound} />
       ) : (
-        <ResultsPage place={place} hour={hour} setHour={setHour} />
+        <ResultsPage place={place} hour={hour} setHour={setHour} onFound={handleFound} />
       )}
     </div>
   )
