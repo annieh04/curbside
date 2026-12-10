@@ -1,18 +1,20 @@
 import { useState, useEffect } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { listenToSavedPlaces } from './savedPlaces'
+import { getDefaultArrival } from './helpers'
 import { auth } from './firebase'
 import Header from './components/Header'
 import SearchPage from './pages/SearchPage'
 import ResultsPage from './pages/ResultsPage'
 import SignInPage from './pages/SignInPage'
 import './App.css'
+const DEFAULT_ARRIVAL = getDefaultArrival()
 
 export default function App() {
   const [page, setPage] = useState('search')          // which screen to show
   const [place, setPlace] = useState(null)            // the place the user searched
-  const [hour, setHour] = useState(18)                // arrival time (18 = 6 pm)
-  const [day, setDay] = useState(new Date().getDay()) // 0 = Sunday ... 6 = Saturday, starts on today
+  const [hour, setHour] = useState(DEFAULT_ARRIVAL.hour) // next full hour
+  const [day, setDay] = useState(DEFAULT_ARRIVAL.day)    // today, or tomorrow after 10 pm
   const [user, setUser] = useState(null)
   const [lastPage, setLastPage] = useState('search')  // where to go back to after signing in
   const [savedPlaces, setSavedPlaces] = useState([])

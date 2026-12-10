@@ -102,3 +102,21 @@ export function getMyLocation() {
     )
   })
 }
+
+// The default arrival: the current time rounded up to the next hour, kept within 8 am–10 pm.
+// Gives back { hour, day }. After 10 pm, it moves to 8 am the next day.
+export function getDefaultArrival() {
+  const now = new Date()
+  let hour = now.getHours()
+  let day = now.getDay()
+
+  // Round up: 5:00 stays 5, but 5:01 becomes 6
+  if (now.getMinutes() > 0 || now.getSeconds() > 0) hour += 1
+
+  if (hour < 8) hour = 8 // too early: first paid hour
+  if (hour > 22) {
+    hour = 8               // too late: 8 am tomorrow
+    day = (day + 1) % 7    // Saturday (6) wraps around to Sunday (0)
+  }
+  return { hour, day }
+}
