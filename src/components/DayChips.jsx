@@ -2,9 +2,10 @@ import { DAYS } from '../helpers'
 
 const TODAY = new Date().getDay()
 
-export default function DayChips({ day, setDay }) {
+// labels="letter" shows S M T W..., labels="short" shows Sun Mon Tue...
+export default function DayChips({ day, setDay, labels = 'letter' }) {
   return (
-    <div className="day-chips" role="group" aria-label="Day of the week">
+    <div className={`day-chips ${labels}`} role="group" aria-label="Day of the week">
       {DAYS.map((name, i) => {
         const classes = ['day-chip']
         if (i === day) classes.push('selected')
@@ -20,7 +21,7 @@ export default function DayChips({ day, setDay }) {
             aria-pressed={i === day}
             title={name}
           >
-            {name[0]}
+            {labels === 'short' ? name.slice(0, 3) : name[0]}
           </button>
         )
       })}

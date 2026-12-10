@@ -47,7 +47,14 @@ export default function App() {
 
   return (
     <div>
-      <Header user={user} onLogoClick={() => setPage('search')} onSignInClick={openSignIn} />
+      <Header
+        user={user}
+        page={page}
+        canOpenMap={place !== null}
+        onSearchClick={() => setPage('search')}
+        onMapClick={() => setPage('results')}
+        onSignInClick={openSignIn}
+      />
 
       {page === 'signin' && (
         <SignInPage onDone={() => setPage(lastPage)} onCancel={() => setPage(lastPage)} />
@@ -62,6 +69,7 @@ export default function App() {
           onFound={handleFound}
           user={user}
           savedPlaces={savedPlaces}
+          onSignInClick={openSignIn}
         />
       )}
 

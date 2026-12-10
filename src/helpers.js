@@ -77,3 +77,28 @@ export function estimateTotal(block, hour, day) {
   }
   return total
 }
+
+// Asks the browser for the user's location.
+// Gives back { name, center: [lat, lng], isMyLocation: true }, or throws an error message.
+export function getMyLocation() {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject('Your browser can’t share your location.')
+      return
+    }
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        resolve({
+          name: 'Your location',
+          center: [position.coords.latitude, position.coords.longitude],
+          isMyLocation: true,
+        })
+      },
+      (error) => {
+        if (error.code === 1) reject('Location access is off. Allow it in your browser settings to use this.')
+        else reject('Couldn’t find your location. Try again or search a place.')
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    )
+  })
+}
