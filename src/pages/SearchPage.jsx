@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { geocode, formatHour } from '../helpers'
+import DayChips from '../components/DayChips.jsx'
 
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20] // 8 am to 8 pm
-const RECENT = ['Miro Tea', 'Trailside'] // fake for now; later from Firebase
 
-export default function SearchPage({ hour, setHour, onFound }) {
+export default function SearchPage({ hour, setHour, day, setDay, onFound, user, savedPlaces }) {
   const [text, setText] = useState('') // what the user types
 
   // Looks up a place, then tells App it was found
@@ -25,16 +25,28 @@ export default function SearchPage({ hour, setHour, onFound }) {
 
   return (
     <main className="search-page">
-      <h1>Look up street parking rates anywhere: </h1>
+      <h1>Look up street parking rates anywhere in Seattle: </h1>
       
-      <div className="recent">
-        <span className="muted">Recent locations</span>
-        {RECENT.map((name) => (
-          <button key={name} className="chip" onClick={() => search(name)}>
-            {name}
-          </button>
-        ))}
-      </div>
+      {/* Saved places (only for signed-in users) */}
+      {user && (
+        <div className="recent">
+          <span className="muted">Saved places</span>
+          {savedPlaces.length === 0 ? (
+            <span className="muted small">Places you save will show up here.</span>
+          ) : (
+            savedPlaces.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className="chip"
+                onClick={() => search(p.name)}
+              >
+                {p.name}
+              </button>
+            ))
+          )}
+        </div>
+      )}
 
       <form className="search-form" onSubmit={handleSubmit}>
         <div className="search-row">
@@ -44,7 +56,7 @@ export default function SearchPage({ hour, setHour, onFound }) {
             onChange={(e) => setText(e.target.value)}
             placeholder="Search a place, like Fremont"
           />
-
+        
           <select
             className="input"
             value={hour}
@@ -52,12 +64,15 @@ export default function SearchPage({ hour, setHour, onFound }) {
           >
             {HOURS.map((h) => (
               <option key={h} value={h}>
-                Arriving: Today, {formatHour(h)}
+                Arriving: {formatHour(h)}
               </option>
             ))}
           </select>
 
+          <DayChips day={day} setDay={setDay} />
+
           <button type="submit" className="button primary">Find parking</button>
+           
         </div>
       </form>
 

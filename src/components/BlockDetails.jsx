@@ -1,8 +1,8 @@
-import { Calendar, Timer, Copy, SquareParking, Wallet } from 'lucide-react'
-import { getSegment, estimateTotal, formatHour, shortHour } from '../helpers'
-
-const DAY_START = 8 // 8 am
-const DAY_END = 22  // 10 pm
+import { Clock, Timer, MapPin, SquareParking, Wallet, Bookmark, BookmarkCheck, Copy } from 'lucide-react'
+import { getSchedule, getSegment, estimateTotal, formatHour, shortHour } from '../helpers'
+import { DAY_START, DAY_END } from '../blockData'
+import { useState } from 'react'
+import { placeId, savePlace, removePlace } from '../savedPlaces'
 
 // Where an hour sits along the bar, from 0% (8 am) to 100% (10 pm)
 function percent(hour) {
@@ -41,34 +41,55 @@ function InfoCard({ title, icon, value, note }) {
   )
 }
 
-export default function BlockDetails({ block, hour }) {
-  const current = getSegment(block, hour)
-  const total = estimateTotal(block, hour)
+export default function BlockDetails({ block, hour, day, place, user, savedPlaces, onSignInClick }) {
+  const [saving, setSaving] = useState(false)
+  const isSaved = savedPlaces.some((p) => p.id === placeId(place.name))
+
+  // Save or unsave the searched place (asks to sign in first if needed)
+  async function handleSave() {
+    if (!user) {
+      onSignInClick()
+      return
+    }
+    setSaving(true)
+    try {
+      if (isSaved) await removePlace(user.uid, placeId(place.name))
+      else await savePlace(user.uid, place)
+    } catch (error) {
+      console.log('Could not save place:', error.code)
+      alert('Could not save this place. Try again.')
+    } finally {
+      setSaving(false)
+    }
+  }
+  const schedule = getSchedule(block, day)
+  const current = getSegment(block, hour, day)
+  const total = estimateTotal(block, hour, day)
+  const stay = block.limitHours ?? 2
 
   // The hours to label under the bar: 8 am, 11 am, 4 pm, ...
-  const tickHours = [...block.schedule.map((seg) => seg.start), DAY_END]
+  const tickHours = [...schedule.map((seg) => seg.start), DAY_END]
 
   // When paid parking ends for the day
-  const lastPaid = [...block.schedule].reverse().find((seg) => seg.type === 'paid')
+  const lastPaid = [...schedule].reverse().find((seg) => seg.type === 'paid')
 
   return (
     <div>
       <h2 className="details-title">{block.name}</h2>
+      {block.between && <p className="muted details-between">{block.between}</p>}
 
       <h3 className="section-title">
-        <Calendar size={20} /> Today's schedule & rates
+        <Clock size={20} /> Schedule & rates
       </h3>
 
       {/* ---------- Horizontal schedule bar ---------- */}
       <div className="timeline">
-        {/* The "6:00 PM" marker and line */}
         <div className="timeline-marker" style={{ left: `${percent(hour)}%` }}>
           <span className="timeline-pill">{formatHour(hour)}</span>
         </div>
 
-        {/* The colored pieces. Each one's width matches how many hours it lasts. */}
         <div className="timeline-bar">
-          {block.schedule.map((seg) => (
+          {schedule.map((seg) => (
             <div
               key={seg.start}
               className={segmentClass(seg, seg === current)}
@@ -79,7 +100,6 @@ export default function BlockDetails({ block, hour }) {
           ))}
         </div>
 
-        {/* Hour labels under the bar */}
         <div className="timeline-ticks">
           {tickHours.map((h) => (
             <span key={h} style={{ left: `${percent(h)}%` }}>{shortHour(h)}</span>
@@ -91,38 +111,63 @@ export default function BlockDetails({ block, hour }) {
       <div className="info-grid">
         <InfoCard
           title="Max stay"
+          icon={<Timer size={18} />}
           value={block.limit}
-          note={lastPaid ? `Free after ${shortHour(lastPaid.end)}` : 'Free all day'}
-        />
-        <InfoCard
-          title="PayByPhone"
-          icon={
-            <button
-              className="icon-button"
-              aria-label="Copy zone code"
-              onClick={() => navigator.clipboard.writeText(block.code)}
-            >
-              <Copy size={18} />
-            </button>
+          note={
+            !block.paid ? (block.timeLimited ? 'Check posted signs' : 'No posted limit')
+            : lastPaid ? `Free after ${shortHour(lastPaid.end)}` : 'Free all day'
           }
-          value={block.code}
-          note="Zone code"
         />
+        {block.paid ? (
+          <InfoCard
+            title="PayByPhone"
+            icon={
+              block.payByPhone.length > 0 && (
+                <button
+                  className="icon-button"
+                  aria-label="Copy PayByPhone code"
+                  onClick={() => navigator.clipboard.writeText(block.payByPhone[0])}
+                >
+                  <Copy size={18} />
+                </button>
+              )
+            }
+            value={block.payByPhone.length > 0 ? block.payByPhone.join(', ') : 'See sign'}
+            note={block.payByPhone.length > 0 ? `Zone code · ${block.area}` : 'Code is on the green sign'}
+          />
+        ) : (
+          <InfoCard
+            title="Type"
+            icon={<MapPin size={18} />}
+            value="Free"
+            note="No payment needed"
+          />
+        )}
+
         <InfoCard
           title="Capacity"
+          icon={<SquareParking size={18} />}
           value={`${block.spaces} spots`}
-          note={`${block.availability} at ${shortHour(hour)}`}
+          note={block.paid ? 'Paid spaces' : 'Free spaces'}
         />
         <InfoCard
           title="Est. total"
+          icon={<Wallet size={18} />}
           value={total === null ? 'N/A' : `$${total.toFixed(2)}`}
-          note={total === null ? 'No parking during your stay' : `For ${block.limitHours} hr max stay`}
+          note={total === null ? 'No parking during your stay' : `For a ${stay} hr stay`}
         />
       </div>
 
-      {/* Buttons (not connected yet) */}
-      <button className="button primary full">Open in PayByPhone</button>
-      <button className="button full">Save this place</button>
+      {block.paid && <button className="button primary full">Open in PayByPhone</button>}
+
+      <button
+        className={isSaved ? 'button full save-button saved' : 'button full save-button'}
+        onClick={handleSave}
+        disabled={saving}
+      >
+        {isSaved ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+        {isSaved ? `Saved ${place.name}` : `Save ${place.name}`}
+      </button>
     </div>
   )
 }

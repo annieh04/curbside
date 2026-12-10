@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { MapContainer, TileLayer, GeoJSON, CircleMarker, Tooltip, useMap } from 'react-leaflet'
-import * as turf from '@turf/turf'
 import 'leaflet/dist/leaflet.css'
+import { getRate } from '../helpers'
 
 // Moves the map whenever the searched place changes
 function MoveMap({ center }) {
@@ -12,44 +12,45 @@ function MoveMap({ center }) {
   return null
 }
 
-export default function ParkingMap({ place }) {
-  const [allBlocks, setAllBlocks] = useState(null)
+// Line color for a block at the chosen time
+function lineStyle(block, hour, day, isSelected) {
+  const rate = getRate(block, hour, day)
+  let color = '#4a7bd4'                  // mid
+  if (rate === null) color = '#d9822b'   // no parking
+  else if (rate === 0) color = '#15803D' // free
+  else if (rate < 1.5) color = '#8fb0ea' // low
+  else if (rate >= 2) color = '#2563EB'  // high
 
-  // Load the parking data once
-  useEffect(() => {
-    fetch('/blockface.geojson')
-      .then((res) => res.json())
-      .then((data) => setAllBlocks(data))
-      .catch(() => console.log('Could not load blockface.geojson'))
-  }, [])
+  return {
+    color,
+    weight: isSelected ? 10 : 6,
+    opacity: isSelected ? 1 : 0.85,
+    lineCap: 'round',
+    dashArray: rate === null ? '6 8' : null,
+  }
+}
 
-  // Keep only blocks within 400 meters (about a 5-minute walk)
-  const nearbyBlocks = useMemo(() => {
-    if (!allBlocks) return null
-    const [lat, lng] = place.center
-    const circle = turf.circle([lng, lat], 400, { units: 'meters' })
-    const nearby = allBlocks.features.filter(
-      (block) => block.geometry && turf.booleanIntersects(circle, block)
-    )
-    return { type: 'FeatureCollection', features: nearby }
-  }, [allBlocks, place])
-
+export default function ParkingMap({ place, blocks, selected, onSelect, hour, day }) {
   return (
     <MapContainer center={place.center} zoom={17} className="map">
       <TileLayer
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution="&copy; OpenStreetMap contributors"
+        url={`https://api.mapbox.com/styles/v1/mapbox/light-v11/tiles/256/{z}/{x}/{y}@2x?access_token=${import.meta.env.VITE_MAPBOX_TOKEN}`}
+        attribution='&copy; <a href="https://www.mapbox.com/">Mapbox</a> &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
       />
       <MoveMap center={place.center} />
 
-      {/* Nearby parking blocks as blue lines */}
-      {nearbyBlocks && (
-        <GeoJSON
-          key={place.center.join(',')}
-          data={nearbyBlocks}
-          style={{ color: '#3b6fd8', weight: 5 }}
-        />
-      )}
+      {/* One line per nearby block, colored by price. Click a line to select it. */}
+      {blocks.map((block) => {
+        const isSelected = selected && block.id === selected.id
+        return (
+          <GeoJSON
+            key={`${block.id}-${hour}-${day}-${isSelected}`}
+            data={block.feature}
+            style={lineStyle(block, hour, day, isSelected)}
+            eventHandlers={{ click: () => onSelect(block) }}
+          />
+        )
+      })}
 
       {/* Black dot + label for the searched place */}
       <CircleMarker

@@ -1,18 +1,34 @@
 // Mapbox API
 const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 
+export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
 // Turns a place name like "Fremont" into { name, center: [lat, lng] }
+// Limits searches to the Seattle area: west, south, east, north
+const SEATTLE_BBOX = '-122.46,47.48,-122.22,47.74'
+
+// Turns a place name like "Miro Tea" or "Fremont" into { name, address, center: [lat, lng] }
 export async function geocode(text) {
   const url =
-    'https://api.mapbox.com/search/geocode/v6/forward' +
+    'https://api.mapbox.com/search/searchbox/v1/forward' +
     `?q=${encodeURIComponent(text)}` +
-    '&proximity=-122.3321,47.6062' +
+    '&proximity=-122.3321,47.6062' + // prefer results near downtown Seattle
+    `&bbox=${SEATTLE_BBOX}` +       // only return results inside Seattle
+    '&country=US' +
+    '&limit=1' +
     `&access_token=${MAPBOX_TOKEN}`
+
   const res = await fetch(url)
   const data = await res.json()
   if (!data.features || data.features.length === 0) return null
-  const [lng, lat] = data.features[0].geometry.coordinates
-  return { name: text, center: [lat, lng] }
+
+  const feature = data.features[0]
+  const [lng, lat] = feature.geometry.coordinates
+  return {
+    name: feature.properties.name || text, // e.g. "Miro Tea"
+    address: feature.properties.full_address,
+    center: [lat, lng],
+  }
 }
 
 // 18 -> "6:00 pm"
@@ -29,25 +45,33 @@ export function shortHour(hour) {
   return `${h12} ${suffix}`
 }
 
-// The part of the schedule that a given hour falls in
-export function getSegment(block, hour) {
-  return block.schedule.find((seg) => hour >= seg.start && hour < seg.end)
+// The schedule for a day: 0 = Sunday, 6 = Saturday, anything else = weekday
+export function getSchedule(block, day) {
+  if (day === 0) return block.schedules.sunday
+  if (day === 6) return block.schedules.saturday
+  return block.schedules.weekday
 }
 
-// Price per hour at a given hour: a number, 0 if free, or null if no parking
-export function getRate(block, hour) {
-  const seg = getSegment(block, hour)
+// The part of the schedule that a given hour falls in
+export function getSegment(block, hour, day) {
+  return getSchedule(block, day).find((seg) => hour >= seg.start && hour < seg.end)
+}
+
+// Price per hour: a number, 0 if free, or null if no parking
+export function getRate(block, hour, day) {
+  const seg = getSegment(block, hour, day)
   if (!seg || seg.type === 'free') return 0
   if (seg.type === 'noparking') return null
   return seg.rate
 }
 
-// Total cost if you arrive at `hour` and stay the max time.
+// Total cost if you arrive at `hour` and stay the max time (2 hours if there's no limit).
 // Returns null if there's a no-parking time during the stay.
-export function estimateTotal(block, hour) {
+export function estimateTotal(block, hour, day) {
+  const stay = block.limitHours ?? 2
   let total = 0
-  for (let h = hour; h < hour + block.limitHours; h++) {
-    const rate = getRate(block, h)
+  for (let h = hour; h < hour + stay; h++) {
+    const rate = getRate(block, h, day)
     if (rate === null) return null
     total += rate
   }
