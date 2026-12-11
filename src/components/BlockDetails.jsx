@@ -222,14 +222,17 @@ export default function BlockDetails({ block, hour, day, place, user, savedPlace
       )}
 
       {block.paid && <button className="button primary full">Open in PayByPhone</button>}
-      <button
-        className={isSaved ? 'button full save-button saved' : 'button full save-button'}
-        onClick={handleSave}
-        disabled={saving}
-      >
-        {isSaved ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
-        {isSaved ? `Saved ${place.name}` : `Save ${place.name}`}
-      </button>
+      
+      {!place.isMyLocation && (
+        <button
+          className={isSaved ? 'button full save-button saved' : 'button full save-button'}
+          onClick={handleSave}
+          disabled={saving}
+        >
+          {isSaved ? <BookmarkCheck size={18} /> : <Bookmark size={18} />}
+          {isSaved ? `Saved ${place.name}` : `Save ${place.name}`}
+        </button>
+      )}
     </div>
   )
 }
