@@ -18,7 +18,8 @@ export default function ResultsPage({
   const [loadError, setLoadError] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
   const [showFree, setShowFree] = useState(true)                 // include free blocks?
-  const [payByPhone, setPayByPhone] = useState(new Map()) // block ID -> PayByPhone codes
+  const [payByPhone, setPayByPhone] = useState(new Map())        // block ID -> PayByPhone codes
+  const [availability, setAvailability] = useState({})         // block ID -> usual fullness by hour
 
   // Load the parking data once, and keep blocks you can park on (paid or free)
   useEffect(() => {
@@ -27,26 +28,33 @@ export default function ResultsPage({
       .then((data) => setParkableFeatures(data.features.filter(isParkable)))
       .catch(() => setLoadError(true))
 
-    // Load the pay stations (for PayByPhone codes). If this file is missing, the app still works.
+    // Load the pay stations (for PayByPhone codes). 
     fetch('/paystations.geojson')
       .then((res) => res.json())
       .then((data) => setPayByPhone(buildPayByPhoneLookup(data)))
       .catch(() => console.log('No pay station data, so no PayByPhone codes'))
+
+    // Load the availability estimates. If this file is missing, the app still works.
+    fetch('/availability.json')
+      .then((res) => res.json())
+      .then((data) => setAvailability(data))
+      .catch(() => console.log('No availability data'))
   }, [])
 
-  // The blocks near the searched place, closest first, with their PayByPhone codes
+  // Blocks listed closest first, with their PayByPhone codes
   const allNearby = useMemo(() => {
     if (!parkableFeatures) return []
     return findNearbyBlocks(parkableFeatures, place.center).map((block) => ({
       ...block,
-      payByPhone: payByPhone.get(String(block.id)) || [], // e.g. ['7512']
+      payByPhone: payByPhone.get(String(block.id)) || [],
+      availability: availability[String(block.id)] || null, 
     }))
-  }, [parkableFeatures, place, payByPhone])
-
+  }, [parkableFeatures, place, payByPhone, availability])
+  
   // Hide free blocks when the toggle is off
   const blocks = showFree ? allNearby : allNearby.filter((b) => b.paid)
 
-  // The selected block (the closest one until the user picks another)
+  // The selected block 
   const selected = blocks.find((b) => b.id === selectedId) ?? blocks[0]
 
   // Search again from the results page
@@ -146,23 +154,14 @@ export default function ResultsPage({
 
         <div className="map-controls">
           <div className="legend">
-            <span><i className="swatch low" />Low</span>
-            <span><i className="swatch mid" />Mid</span>
-            <span><i className="swatch high" />High</span>
-            <span><i className="swatch free" />Free</span>
+            <span><i className="swatch low" />$</span>
+            <span><i className="swatch mid" />$$</span>
+            <span><i className="swatch high" />$$$</span>
+            <span><i className="swatch freenow" />Free now</span>
+            <span><i className="swatch free" />Free always</span>
             <span><i className="swatch noparking" />No parking</span>
           </div>
 
-          <label className="slider">
-            Time: {formatHour(hour)}
-            <input
-              type="range"
-              min={8}
-              max={22}
-              value={hour}
-              onChange={(e) => setHour(Number(e.target.value))}
-            />
-          </label>
         </div>
       </section>
 
@@ -177,6 +176,7 @@ export default function ResultsPage({
             user={user}
             savedPlaces={savedPlaces}
             onSignInClick={onSignInClick}
+            setHour={setHour}
           />
         ) : (
           <p className="muted">Pick a block to see its rates.</p>

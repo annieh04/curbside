@@ -12,14 +12,17 @@ function MoveMap({ center }) {
   return null
 }
 
-// Line color for a block at the chosen time
+// Line color for a map segments at the chosen time
 function lineStyle(block, hour, day, isSelected) {
   const rate = getRate(block, hour, day)
-  let color = '#4a7bd4'                  // mid
+  let color = 'rgb(93, 93, 93)'                  // mid
   if (rate === null) color = '#d9822b'   // no parking
-  else if (rate === 0) color = '#15803D' // free
-  else if (rate < 1.5) color = '#8fb0ea' // low
-  else if (rate >= 2) color = '#2563EB'  // high
+  else if (rate === 0) {
+    const freeAlways = !block.paid && !block.timeLimited
+    color = freeAlways ? '#15803D' : '#2563EB' // free always (green) : free now (blue)
+  }
+  else if (rate < 2) color = '#979797ff' // low
+  else if (rate >= 6) color = '#1e1e1eff'  // high
 
   return {
     color,

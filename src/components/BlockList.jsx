@@ -3,6 +3,7 @@ import { getRate, getSchedule, shortHour } from '../helpers'
 
 // "$2.00/hr", "Free now" or "No parking now"
 function priceText(block, hour, day) {
+  if (!block.paid && block.timeLimited) return 'Free · Time limit' 
   if (!block.paid && !block.timeLimited) return 'Free always'
   const rate = getRate(block, hour, day)
   if (rate === null) return 'No parking now'
@@ -28,10 +29,11 @@ function paidHoursText(block, day) {
 }
 
 // Which tag style to use: paid (blue), free with a time limit (amber), or free with no limit (green)
-function tagClass(block) {
-  if (block.paid) return 'rate-tag'
-  if (block.timeLimited) return 'rate-tag limited'
-  return 'rate-tag free'
+// Tag style by what the tag says: "Free always" (green), "Free now" (blue), or a price (default)
+function tagClass(block, hour, day) {
+  if (!block.paid && !block.timeLimited) return 'rate-tag free'  // Free always
+  if (getRate(block, hour, day) === 0) return 'rate-tag freenow' // Free now
+  return 'rate-tag'                                              // $ price or no parking
 }
 
 export default function BlockList({ blocks, hour, day, selected, onSelect }) {
@@ -63,7 +65,7 @@ export default function BlockList({ blocks, hour, day, selected, onSelect }) {
             </div>
 
             {/* Rate tag pill */}
-            <span className={tagClass(block)}>
+            <span className={tagClass(block, hour, day)}>
               {block.paid ? `${priceText(block, hour, day)} · ${limitText(block)}` : priceText(block, hour, day)}
             </span>
 

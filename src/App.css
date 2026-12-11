@@ -254,15 +254,16 @@ button { font: inherit; cursor: pointer; }
 .map-column { display: flex; flex-direction: column; min-height: 0; }
 .map { flex: 1; }
 .map-controls { padding: 12px 16px; border-top: 1px solid #ccc; }
+
+/* match legend */
 .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; color: #555; }
 .swatch { display: inline-block; width: 28px; height: 5px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
-.swatch.low { background: #8fb0ea; }
-.swatch.mid { background: #4a7bd4; }
-.swatch.high { background: #2563EB; }
+.swatch.low { background: #979797ff; }
+.swatch.mid { background: rgb(93, 93, 93); }
+.swatch.high { background: #1e1e1eff; }
 .swatch.free { background: #15803D; }
+.swatch.freenow { background: #8fb0ea; }
 .swatch.noparking { background: repeating-linear-gradient(90deg, #d9822b 0 6px, transparent 6px 10px); }
-.slider { display: flex; align-items: center; gap: 12px; }
-.slider input { flex: 1; }
 
 /* "PARKING NEAR" title */
 .eyebrow {
@@ -327,10 +328,16 @@ button { font: inherit; cursor: pointer; }
   padding: 4px 10px;
   border: 1px solid #c9d6f0;
   border-radius: 6px;
-  background: #e2eafa;
+  background: #eef3fd;
   font-weight: 600;
   font-size: 15px;
+  color: 1f4fc4;
 }
+
+.rate-tag.limited { background: #2cb35dff; border-color: #c9d6f0; color: white }
+.rate-tag.free { background: #DCFCE7; border-color: #c4ddd3; color: #15803D; }
+.rate-tag.freenow { background: #eef3fd; border-color: #c9d6f0; color: #1f4fc4; }
+
 
 /* Details (right) */
 .details-title { margin: 0 0 4px; font-size: 24px; }
@@ -375,22 +382,29 @@ button { font: inherit; cursor: pointer; }
   line-height: 1.1;
   border-radius: 6px;
   overflow: hidden;
+  color: white;
+  opacity: 90%;
 }
-.segment.low { background: #dde7f7; color: #1e3a7a; }
-.segment.mid { background: #b9cdf2; color: #1e3a7a; }
-.segment.high { background: #8fb0ea; color: #1e3a7a; }
-.segment.free { background: #DCFCE7; color: #15803D; }
+/* block details bars */
+.segment.low { background: #3B82F6; }
+.segment.mid { background: #1D4ED8; }
+.segment.high { background: #1E3A8A; }
+.segment.free { background: #15803D; }
+.segment.free.current { background: #15803D; color: #fff; }
+.segment.freelimit { background: #dde7f7; color: #2563EB; }        /* light blue */
+.segment.freelimit.current { background: #2563EB; color: #fff; }  /* selected */
+
 .segment.noparking {
   background: repeating-linear-gradient(45deg, #fbe7d4 0 6px, #f5d3b4 6px 12px);
   color: #9a4a1c;
 }
 .segment.current {
-  background: #2f55a4;
+  opacity: 100%;
   color: #fff;
   height: 50px;
   box-shadow: 0 3px 10px rgba(0, 0, 0, 0.2);
 }
-.segment.free.current { background: #15803D; }
+
 .timeline-ticks { position: relative; height: 32px; }
 .timeline-ticks span {
   position: absolute;
@@ -513,10 +527,10 @@ button { font: inherit; cursor: pointer; }
 .button:disabled { opacity: 0.6; cursor: default; }
 
 /* Free parking */
-.rate-tag.free { background: #DCFCE7; border-color: #c4ddd3; color: #15803D; }
 .list-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .list-header h3, .toggle { white-space: nowrap; }
 .toggle { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #555; cursor: pointer; }
+.toggle input { accent-color: #15803D; }
 
 /* Save button */
 .save-button {
@@ -548,3 +562,19 @@ button { font: inherit; cursor: pointer; }
   color: #fff;
 }
 .card-top { display: flex; justify-content: space-between; align-items: center; width: 100%; gap: 8px; }
+
+/* Usual busyness */
+.usual { font-weight: 600; }
+.usual.open { color: #2f7a55; }
+.usual.busy { color: #9a5b0c; }
+.usual.full { color: #b23a2b; }
+.usual-note { margin: 4px 0 8px; font-size: 12px; color: #7a8292; }
+
+/* Draggable time marker */
+.timeline { cursor: pointer; touch-action: none; user-select: none; border-radius: 8px; }
+.timeline.dragging { cursor: grabbing; }
+.timeline:focus-visible { outline: 2px solid #2a5bd7; outline-offset: 4px; }
+.timeline-marker { transition: left 0.12s ease; }
+.timeline.dragging .timeline-marker { transition: none; }
+.timeline-pill { cursor: grab; }
+.timeline-hint { margin: -4px 0 12px; font-size: 12px; color: #7a8292; }

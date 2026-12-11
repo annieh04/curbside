@@ -120,3 +120,17 @@ export function getDefaultArrival() {
   }
   return { hour, day }
 }
+
+// How full a block usually is at an hour, from availability.json.
+// Gives back { share, label } (share is 0 to 1+), or null when there's no estimate.
+export function getAvailability(block, hour, day) {
+  if (!block.availability || day === 0) return null // no paid parking data on Sundays
+  const hours = day === 6 ? block.availability.saturday : block.availability.weekday
+  const share = hours?.[hour - 8]
+  if (share == null) return null
+
+  let label = 'Usually open'
+  if (share >= 0.85) label = 'Usually full'
+  else if (share >= 0.6) label = 'Usually busy'
+  return { share, label }
+}
