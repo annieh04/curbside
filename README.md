@@ -168,4 +168,6 @@ scripts/
 
 ## AI use
 
-I used Claude (Anthropic) throughout this project: to plan and organize the proposal, explain concepts, write and debug code step by step, check the layout at different screen sizes, and draft this README. I reviewed, tested and edited the code and text, and made the design decisions.
+I used Claude throughout this project: to plan and organize the proposal, explain concepts, write and debug code step by step, check the layout at different screen sizes, and draft this README. I reviewed, tested and edited the code and text, and made the design decisions.
+
+## Agentic Coding

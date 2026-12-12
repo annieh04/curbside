@@ -89,10 +89,10 @@ button { font: inherit; cursor: pointer; }
 .home {
   display: grid;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  align-items: stretch;   /* left column grows to the video's height */
-  align-content: start;   /* but the row itself is only as tall as its content */
+  align-items: stretch;             
+  align-content: start;   
   gap: 36px;
-  min-height: calc(100vh - 64px); /* gray background fills the screen */
+  min-height: calc(100vh - 64px);
   padding: 30px 28px;
   background: #f6f7f9;
 }
@@ -180,17 +180,17 @@ button { font: inherit; cursor: pointer; }
 .card-hint { font-size: 15px; color: #5b6475; text-align: right; }
 
 .home-right {
-  position: relative;      /* the video is placed inside this box */
+  position: relative;      
   overflow: hidden;
   border-radius: 14px;
   background: #3662e3;     /* matches the video's background while it loads */
 }
 .home-video {
-  position: absolute;      /* doesn't affect the row height; the left side sets it */
+  position: absolute;      
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;       /* fill the box */
+  object-fit: cover;      
   object-position: 85% center; /* keep the parked cars (right side) in view */
 }
 
@@ -198,11 +198,11 @@ button { font: inherit; cursor: pointer; }
   .home-video { display: none; }
 }
 
-/* ---------- Day chips (Weekday / Saturday / Sunday) ---------- */
+/* ---------- Day chips ---------- */
 .day-chips { display: flex; gap: 8px; margin-bottom: 12px; }
 .day-chip {
   position: relative;
-  flex: 1;              /* three equal-width chips */
+  flex: 1;             
   height: 40px;
   min-width: 0;
   border: none;
@@ -255,7 +255,7 @@ button { font: inherit; cursor: pointer; }
 .map { flex: 1; }
 .map-controls { padding: 12px 16px; border-top: 1px solid #ccc; }
 
-/* Map legend (keep these colors the same as lineStyle in ParkingMap.jsx) */
+/* Map legend */
 .legend { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 8px; color: #555; }
 .swatch { display: inline-block; width: 28px; height: 5px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
 .swatch.low { background: #979797ff; }
@@ -284,8 +284,8 @@ button { font: inherit; cursor: pointer; }
   padding: 0 18px;
   margin-bottom: 12px;
   border: none;
-  border-radius: 999px; /* fully rounded ends */
-  background: #f3f4f6;  /* light gray */
+  border-radius: 999px; 
+  background: #f3f4f6;  
   color: #222;
   position: relative;
 }
@@ -308,7 +308,7 @@ button { font: inherit; cursor: pointer; }
 .field input { cursor: text; }
 .field-chevron { pointer-events: none; }
 
-/* Block list header + "Show free" toggle */
+/* Block list header + "free only" toggle */
 .list-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .list-header h3, .toggle { white-space: nowrap; }
 .toggle { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #555; cursor: pointer; }
@@ -366,7 +366,7 @@ button { font: inherit; cursor: pointer; }
   margin-bottom: 8px;
   border-radius: 8px;
   cursor: pointer;
-  touch-action: none; /* don't scroll the page while dragging on phones */
+  touch-action: none; 
   user-select: none;
 }
 .timeline.dragging { cursor: grabbing; }
@@ -374,7 +374,7 @@ button { font: inherit; cursor: pointer; }
 .timeline-marker {
   position: absolute;
   top: 0;
-  height: 92px; /* reaches down through the bar */
+  height: 92px; 
   transform: translateX(-50%);
   display: flex;
   flex-direction: column;
@@ -415,12 +415,14 @@ button { font: inherit; cursor: pointer; }
   color: white;
   opacity: 90%;
 }
+
+/* Schedule segment colors */
 .segment.low { background: #3B82F6; }
 .segment.mid { background: #1D4ED8; }
 .segment.high { background: #1E3A8A; }
 .segment.free { background: #15803D; }
-.segment.freelimit { background: #dde7f7; color: #2563EB; }        /* light blue */
-.segment.freelimit.current { background: #2563EB; color: #fff; }  /* selected */
+.segment.freelimit { background: #dde7f7; color: #2563EB; }        
+.segment.freelimit.current { background: #2563EB; color: #fff; } 
 .segment.noparking {
   background: repeating-linear-gradient(45deg, #fbe7d4 0 6px, #f5d3b4 6px 12px);
   color: #9a4a1c;
@@ -475,9 +477,9 @@ button { font: inherit; cursor: pointer; }
 /* Save button */
 .save-button {
   display: flex;
-  align-items: center;     /* centers the icon with the text vertically */
-  justify-content: center; /* centers icon + text in the button */
-  gap: 8px;                /* space between the icon and the text */
+  align-items: center;    
+  justify-content: center; 
+  gap: 8px;                
 }
 .save-button svg { flex-shrink: 0; }
 .save-button:hover { background: rgb(243, 243, 243); }
@@ -528,7 +530,7 @@ button { font: inherit; cursor: pointer; }
   .panel.left { border-right: none; padding-bottom: 8px; }
   .panel.right { border-left: none; border-top: 1px solid #ccc; padding: 24px 20px; }
 
-  /* Block cards become a row you swipe sideways */
+  /* Block cards become horizonally scrolling  */
   .block-list {
     flex-direction: row;
     overflow-x: auto;
