@@ -9,6 +9,7 @@ export default function SearchPage({ hour, setHour, day, setDay, leave, setLeave
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
+  const [picked, setPicked] = useState(null) // the place chosen from the dropdown, used when "Find parking" is clicked
   const searchInput = useRef(null) // lets "Add new" put the cursor in the search box
 
   // Looks up a place, then tells App it was found
@@ -42,7 +43,8 @@ export default function SearchPage({ hour, setHour, day, setDay, leave, setLeave
 
   function handleSubmit(e) {
     e.preventDefault()
-    search(text)
+    if (picked) onFound(picked) // already have the location from the dropdown
+    else search(text)
   }
 
   return (
@@ -84,8 +86,8 @@ export default function SearchPage({ hour, setHour, day, setDay, leave, setLeave
               id="place-search"
               inputRef={searchInput}
               value={text}
-              onChange={(t) => { setText(t); setError('') }}
-              onPick={onFound}
+              onChange={(t) => { setText(t); setError(''); setPicked(null) }}
+              onPick={setPicked}
               placeholder="Search a place, neighborhood or address"
             />
             <button
