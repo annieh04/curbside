@@ -9,7 +9,7 @@ export default function Header({ user, page, canOpenMap, onSearchClick, onMapCli
   return (
     <header className="header">
       <button className="logo" onClick={onSearchClick}>
-        <MapPin size={26} className="logo-icon" fill="currentColor" stroke="#111a2e" />
+        <img src = "favicon.svg" width="24px" height="24px"/>
         Curbside
       </button>
 
