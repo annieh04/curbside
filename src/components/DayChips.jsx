@@ -1,27 +1,30 @@
-import { DAYS } from '../helpers'
+const TODAY = new Date().getDay() // 0 = Sunday ... 6 = Saturday
 
-const TODAY = new Date().getDay()
+// The four choices. "value" is the day number saved when you click it.
+const OPTIONS = [
+  { label: 'Weekday', value: TODAY >= 1 && TODAY <= 5 ? TODAY : 1, matches: (d) => d >= 1 && d <= 5 },
+  { label: 'Saturday', value: 6, matches: (d) => d === 6 },
+  { label: 'Sunday', value: 0, matches: (d) => d === 0 },
+]
 
-// labels="letter" shows S M T W..., labels="short" shows Sun Mon Tue...
+// labels="short" gives the bordered search-page style; the default is the results-page style
 export default function DayChips({ day, setDay, labels = 'letter' }) {
   return (
-    <div className={`day-chips ${labels}`} role="group" aria-label="Day of the week">
-      {DAYS.map((name, i) => {
+    <div className={`day-chips ${labels}`} role="group" aria-label="Day type">
+      {OPTIONS.map((option) => {
         const classes = ['day-chip']
-        if (i === day) classes.push('selected')
-        if (i === TODAY) classes.push('today')
+        if (option.matches(day)) classes.push('selected')
+        if (option.matches(TODAY)) classes.push('today')
 
         return (
           <button
-            key={name}
+            key={option.label}
             type="button"
             className={classes.join(' ')}
-            onClick={() => setDay(i)}
-            aria-label={i === TODAY ? `${name} (today)` : name}
-            aria-pressed={i === day}
-            title={name}
+            onClick={() => setDay(option.value)}
+            aria-pressed={option.matches(day)}
           >
-            {labels === 'short' ? name.slice(0, 3) : name[0]}
+            {option.label}
           </button>
         )
       })}

@@ -47,7 +47,7 @@ export function shortHour(hour) {
 
 // The schedule for a day: 0 = Sunday, 6 = Saturday, anything else = weekday
 export function getSchedule(block, day) {
-  if (day === 0) return block.schedules.sunday
+  if (day === 0) return block.schedules.sunday 
   if (day === 6) return block.schedules.saturday
   return block.schedules.weekday
 }
