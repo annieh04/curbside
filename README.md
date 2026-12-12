@@ -171,3 +171,9 @@ scripts/
 I used Claude throughout this project: to plan and organize the proposal, explain concepts, write and debug code step by step, check the layout at different screen sizes, and draft this README. I reviewed, tested and edited the code and text, and made the design decisions.
 
 ## Agentic Coding
+Changes implemented:
+First, I found a bug where some streets were saying “Free” on the cards, but then the schedule bar would show prices, so I asked Claude to find and fix this bug. Next, I changed the “Max style: See signs” text to be more transparent and say “Not listed”, to emphasize that it doesn’t show the data because it doesn’t have it, not because I chose not to show it. Next, I added a leaving time input field as well, and had the results page calculate the total price of the stay based on how long the user would be staying there for. There is also warning text if the user will pass the parking time limit for that block. Lastly, I added suggestions in the search bar dropdown with recent searches as well. 
+
+Before agentic coding: https://github.com/annieh04/curbside/commit/9b9d28f3c923e74a46133151d67d20f567cfc7cb
+
+After agentic coding: https://github.com/annieh04/curbside/commit/9c417d208d0d7eb15c430e792bd72670295a022a
