@@ -176,4 +176,4 @@ First, I found a bug where some streets were saying “Free” on the cards, but
 
 Before agentic coding: https://github.com/annieh04/curbside/commit/9b9d28f3c923e74a46133151d67d20f567cfc7cb
 
-After agentic coding: https://github.com/annieh04/curbside/commit/9c417d208d0d7eb15c430e792bd72670295a022a
+After agentic coding: https://github.com/annieh04/curbside/commit/644021e060eb36987e88fdbca04ed641cbc65044
