@@ -51,13 +51,15 @@ function peakHours(text) {
 
 // Turns the RATE/START/END columns into the same schedule shape as the fake data.
 // prefix is 'WKD' (weekdays), 'SAT' or 'SUN'.
-function buildSchedule(p, prefix, peakText) {
+// useRates is false for blocks that aren't paid: the City's data often copies the
+// neighborhood's rates onto free blocks, but nobody pays on those blocks.
+function buildSchedule(p, prefix, peakText, useRates = true) {
   // 1. Start with every hour free
   const hours = {}
   for (let h = DAY_START; h < DAY_END; h++) hours[h] = { type: 'free' }
 
   // 2. Fill in the paid periods (times are in minutes after midnight)
-  for (const n of [1, 2, 3]) {
+  for (const n of useRates ? [1, 2, 3] : []) {
     const rate = p[`${prefix}_RATE${n}`]
     const start = p[`${prefix}_START${n}`]
     const end = p[`${prefix}_END${n}`]
@@ -100,10 +102,12 @@ function toBlock(feature, feet) {
   const paid = isPaidBlock(p)
   const limitHours = paid && p.PARKING_TIME_LIMIT ? Math.round(p.PARKING_TIME_LIMIT / 60) : null
   const timeLimited = !paid && (p.TL_SPACES || 0) > 0
+  // There is a limit, but the City's data doesn't say how long it is
+  const limitUnknown = !limitHours && (paid || timeLimited)
 
   let limit = 'No limit'
   if (limitHours) limit = `${limitHours} hr${limitHours === 1 ? '' : 's'}`
-  else if (timeLimited) limit = 'See signs'
+  else if (limitUnknown) limit = 'Not listed'
 
   return {
     id: p.ELMNTKEY ?? p.OBJECTID,
@@ -114,13 +118,14 @@ function toBlock(feature, feet) {
     paid,        // true for paid blocks, false for free ones
     timeLimited, // free but with a posted time limit
     limitHours,
+    limitUnknown, // has a limit, but its length isn't in the City's data
     limit,
     spaces: paid ? p.PAID_SPACES : freeSpaces(p),
     area: p.PAIDAREA || (paid ? 'Unknown' : 'Free parking'),
     schedules: {
-      weekday: buildSchedule(p, 'WKD', p.PEAK_HOUR),
-      saturday: buildSchedule(p, 'SAT'),
-      sunday: buildSchedule(p, 'SUN'),
+      weekday: buildSchedule(p, 'WKD', p.PEAK_HOUR, paid),
+      saturday: buildSchedule(p, 'SAT', null, paid),
+      sunday: buildSchedule(p, 'SUN', null, paid),
     },
     feature, // the original map shape, for drawing
   }

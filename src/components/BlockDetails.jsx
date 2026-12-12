@@ -1,5 +1,5 @@
 import { Clock, Timer, MapPin, SquareParking, Wallet, Bookmark, BookmarkCheck, Copy } from 'lucide-react'
-import { getSchedule, getSegment, estimateTotal, formatHour, shortHour, getAvailability } from '../helpers'
+import { getSchedule, getSegment, estimateStay, formatHour, shortHour, getAvailability } from '../helpers'
 import { DAY_START, DAY_END } from '../blockData'
 import { useState, useRef } from 'react'
 import { placeId, savePlace, removePlace } from '../savedPlaces'
@@ -43,7 +43,7 @@ function InfoCard({ title, icon, value, note }) {
   )
 }
 
-export default function BlockDetails({ block, hour, day, place, user, savedPlaces, onSignInClick, setHour }) {
+export default function BlockDetails({ block, hour, day, stay, leave, place, user, savedPlaces, onSignInClick, setHour }) {
   const [saving, setSaving] = useState(false)
   const isSaved = savedPlaces.some((p) => p.id === placeId(place.name))
   const [dragging, setDragging] = useState(false)
@@ -54,7 +54,7 @@ export default function BlockDetails({ block, hour, day, place, user, savedPlace
     const rect = timelineRef.current.getBoundingClientRect()
     const fraction = (clientX - rect.left) / rect.width
     const h = Math.round(DAY_START + fraction * (DAY_END - DAY_START))
-    return Math.min(DAY_END - 1, Math.max(DAY_START, h))
+    return Math.min(DAY_END - 1, Math.max(DAY_START, h)) // 9 pm is the latest arrival
   }
 
   // Dragging: press anywhere on the bar, move, let go
@@ -75,8 +75,17 @@ export default function BlockDetails({ block, hour, day, place, user, savedPlace
     if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') setHour(Math.max(DAY_START, hour - 1))
     else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') setHour(Math.min(DAY_END - 1, hour + 1))
     else return
-    e
-}
+    e.preventDefault() // stop the arrow keys from scrolling the page
+  }
+
+  // Copy the block's zone code, then open PayByPhone in a new tab so the user can paste it.
+  // PayByPhone has no public link that opens the app to a specific zone.
+  function openPayByPhone() {
+    if (block.payByPhone.length > 0) {
+      navigator.clipboard?.writeText(block.payByPhone[0]).catch(() => {})
+    }
+    window.open('https://paybyphone.com', '_blank', 'noopener')
+  }
 
   // Save or unsave the searched place (asks to sign in first if needed)
   async function handleSave() {
@@ -97,8 +106,7 @@ export default function BlockDetails({ block, hour, day, place, user, savedPlace
   }
   const schedule = getSchedule(block, day)
   const current = getSegment(block, hour, day)
-  const total = estimateTotal(block, hour, day)
-  const stay = block.limitHours ?? 2
+  const cost = estimateStay(block, hour, day, stay) // { total, noParkingAt, overLimit }
   const usual = getAvailability(block, hour, day) // e.g. { share: 0.72, label: 'Usually busy' }
 
   // The hours to label under the bar: 8 am, 11 am, 4 pm, ...
@@ -161,11 +169,12 @@ export default function BlockDetails({ block, hour, day, place, user, savedPlace
       {/* ---------- 2 x 2 cards ---------- */}
       <div className="info-grid">
         <InfoCard
-          title="Max stay"
+          title="Time limit"
           icon={<Timer size={18} />}
           value={block.limit}
           note={
-            !block.paid ? (block.timeLimited ? 'Check posted signs' : 'No posted limit')
+            block.limitUnknown ? 'Not in city data, check the posted sign'
+            : !block.paid ? 'No posted limit'
             : lastPaid ? `Free after ${shortHour(lastPaid.end)}` : 'Free all day'
           }
         />
@@ -198,7 +207,7 @@ export default function BlockDetails({ block, hour, day, place, user, savedPlace
         <InfoCard
           title="Capacity"
           icon={<SquareParking size={18} />}
-          value={`${block.spaces} spots`}
+          value={`${block.spaces} ${block.spaces === 1 ? 'spot' : 'spots'}`}
           note={
             usual ? (
               <span className={`usual ${usual.label.split(' ')[1]}`}>
@@ -210,8 +219,14 @@ export default function BlockDetails({ block, hour, day, place, user, savedPlace
         <InfoCard
           title="Est. total"
           icon={<Wallet size={18} />}
-          value={total === null ? 'N/A' : `$${total.toFixed(2)}`}
-          note={total === null ? 'No parking during your stay' : `For a ${stay} hr stay`}
+          value={cost.total === null ? 'N/A' : `$${cost.total.toFixed(2)}`}
+          note={
+            cost.total === null ? (
+              <span className="warn-text">No parking from {shortHour(cost.noParkingAt)}</span>
+            ) : cost.overLimit ? (
+              <span className="warn-text">{stay} hr stay · over the {block.limitHours} hr limit</span>
+            ) : `For ${shortHour(hour)}–${shortHour(leave)}`
+          }
         />
       </div>
 
@@ -221,7 +236,11 @@ export default function BlockDetails({ block, hour, day, place, user, savedPlace
         </p>
       )}
 
-      {block.paid && <button className="button primary full">Open in PayByPhone</button>}
+      {block.paid && (
+        <button className="button primary full" onClick={openPayByPhone}>
+          Open PayByPhone
+        </button>
+      )}
       
       {!place.isMyLocation && (
         <button

@@ -3,7 +3,6 @@ const MAPBOX_TOKEN = import.meta.env.VITE_MAPBOX_TOKEN
 
 export const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 
-// Turns a place name like "Fremont" into { name, center: [lat, lng] }
 // Limits searches to the Seattle area: west, south, east, north
 const SEATTLE_BBOX = '-122.46,47.48,-122.22,47.74'
 
@@ -30,6 +29,85 @@ export async function geocode(text) {
     center: [lat, lng],
   }
 }
+
+// ---------- Search suggestions (autocomplete) ----------
+
+// Asks Mapbox for places that match what's typed so far (no coordinates yet).
+// Gives back [{ id, name, detail, type }]. Uses one session token per search.
+export async function suggestPlaces(text, sessionToken) {
+  const url =
+    'https://api.mapbox.com/search/searchbox/v1/suggest' +
+    `?q=${encodeURIComponent(text)}` +
+    '&proximity=-122.3321,47.6062' +
+    `&bbox=${SEATTLE_BBOX}` +
+    '&country=US' +
+    '&types=poi,address,street,neighborhood,locality,place' +
+    '&limit=6' +
+    `&session_token=${sessionToken}` +
+    `&access_token=${MAPBOX_TOKEN}`
+
+  const res = await fetch(url)
+  if (!res.ok) return []
+  const data = await res.json()
+  return (data.suggestions || []).map((s) => ({
+    id: s.mapbox_id,
+    name: s.name,
+    detail: s.place_formatted || s.full_address || '',
+    type: s.feature_type,
+  }))
+}
+
+// Gets the location of a suggestion the user picked: { name, address, center: [lat, lng] }
+export async function retrievePlace(id, sessionToken) {
+  const url =
+    `https://api.mapbox.com/search/searchbox/v1/retrieve/${encodeURIComponent(id)}` +
+    `?session_token=${sessionToken}` +
+    `&access_token=${MAPBOX_TOKEN}`
+
+  const res = await fetch(url)
+  if (!res.ok) return null
+  const data = await res.json()
+  const feature = data.features?.[0]
+  if (!feature) return null
+  const [lng, lat] = feature.geometry.coordinates
+  return {
+    name: feature.properties.name,
+    address: feature.properties.full_address,
+    center: [lat, lng],
+  }
+}
+
+// A new random ID for each search session (Mapbox bills per session)
+export function newSessionToken() {
+  return crypto.randomUUID()
+}
+
+// ---------- Recent searches (kept in this browser only) ----------
+// Only names are kept. The location is looked up again when a recent search is picked,
+// because Mapbox's search results are only for temporary use.
+
+const RECENT_KEY = 'curbside:recent'
+const RECENT_MAX = 5
+
+export function getRecentSearches() {
+  try {
+    return JSON.parse(localStorage.getItem(RECENT_KEY)) || []
+  } catch {
+    return []
+  }
+}
+
+export function addRecentSearch(name) {
+  if (!name) return
+  try {
+    const others = getRecentSearches().filter((n) => n.toLowerCase() !== name.toLowerCase())
+    localStorage.setItem(RECENT_KEY, JSON.stringify([name, ...others].slice(0, RECENT_MAX)))
+  } catch {
+    // storage can be unavailable (private browsing); recent searches just won't be kept
+  }
+}
+
+// ---------- Time formatting ----------
 
 // 18 -> "6:00 pm"
 export function formatHour(hour) {
@@ -65,17 +143,24 @@ export function getRate(block, hour, day) {
   return seg.rate
 }
 
-// Total cost if you arrive at `hour` and stay the max time (2 hours if there's no limit).
-// Returns null if there's a no-parking time during the stay.
-export function estimateTotal(block, hour, day) {
-  const stay = block.limitHours ?? 2
+// Hours you can arrive (8 am–9 pm) and leave (9 am–10 pm)
+export const ARRIVE_HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+export const LEAVE_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
+
+// What a stay costs if you arrive at `hour` and stay `stay` hours.
+// Gives back:
+//   total      – dollars for the whole stay (0 if free), or null if there's a no-parking time
+//   noParkingAt – the first hour you'd have to move your car, or null
+//   overLimit  – true if the stay is longer than the block's time limit
+export function estimateStay(block, hour, day, stay) {
   let total = 0
   for (let h = hour; h < hour + stay; h++) {
     const rate = getRate(block, h, day)
-    if (rate === null) return null
+    if (rate === null) return { total: null, noParkingAt: h, overLimit: false }
     total += rate
   }
-  return total
+  const overLimit = block.limitHours != null && stay > block.limitHours
+  return { total, noParkingAt: null, overLimit }
 }
 
 // Asks the browser for the user's location.
@@ -103,8 +188,8 @@ export function getMyLocation() {
   })
 }
 
-// The default arrival: the current time rounded up to the next hour, kept within 8 am–10 pm.
-// Gives back { hour, day }. After 10 pm, it moves to 8 am the next day.
+// The default arrival: the current time rounded up to the next hour, kept within 8 am–9 pm.
+// Gives back { hour, day }. After 9 pm, it moves to 8 am the next day.
 export function getDefaultArrival() {
   const now = new Date()
   let hour = now.getHours()
@@ -114,8 +199,8 @@ export function getDefaultArrival() {
   if (now.getMinutes() > 0 || now.getSeconds() > 0) hour += 1
 
   if (hour < 8) hour = 8 // too early: first paid hour
-  if (hour > 22) {
-    hour = 8               // too late: 8 am tomorrow
+  if (hour > 21) {
+    hour = 8               // too late to arrive and still leave by 10 pm: 8 am tomorrow
     day = (day + 1) % 7    // Saturday (6) wraps around to Sunday (0)
   }
   return { hour, day }

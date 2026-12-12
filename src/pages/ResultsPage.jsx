@@ -1,23 +1,23 @@
-import { useState, useEffect, useMemo } from 'react'
-import { Search, X, Clock, ChevronDown } from 'lucide-react'
+import { useState, useEffect, useMemo, useRef } from 'react'
+import { Search, X, ChevronDown } from 'lucide-react'
 import BlockList from '../components/BlockList'
 import ParkingMap from '../components/ParkingMap'
 import BlockDetails from '../components/BlockDetails'
 import DayChips from '../components/DayChips'
+import PlaceSearch from '../components/PlaceSearch'
 import { isParkable, findNearbyBlocks, buildPayByPhoneLookup } from '../blockData'
-import { geocode, formatHour, getRate } from '../helpers'
+import { geocode, formatHour, getRate, ARRIVE_HOURS, LEAVE_HOURS } from '../helpers'
 
-const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
 
 export default function ResultsPage({
-  place, hour, setHour, day, setDay, onFound,
+  place, hour, setHour, day, setDay, leave, setLeave, onFound,
   user, savedPlaces, onSignInClick,
 }) {
   const [text, setText] = useState(place.name)                   // what's in the search field
   const [parkableFeatures, setParkableFeatures] = useState(null) // all blocks you can park on
   const [loadError, setLoadError] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
-  const [freeOnly, setFreeOnly] = useState(false)                // show only free blocks?           
+  const [freeOnly, setFreeOnly] = useState(false)                // show only free blocks?
   const [payByPhone, setPayByPhone] = useState(new Map())        // block ID -> PayByPhone codes
   const [availability, setAvailability] = useState({})           // block ID -> usual fullness by hour
 
@@ -51,6 +51,22 @@ export default function ResultsPage({
     }))
   }, [parkableFeatures, place, payByPhone, availability])
   
+  const stay = leave - hour // hours parked
+
+  // Clicking the empty part of the time bar (or its arrow) opens the "Arriving" list
+  const arriveSelect = useRef(null)
+  function openArriving(e) {
+    if (e.target.closest('.time-part')) return // a time was clicked; its own list opens
+    const select = arriveSelect.current
+    if (!select) return
+    select.focus()
+    try {
+      select.showPicker() // opens the list in browsers that support it
+    } catch {
+      // older browsers: focusing it is enough, and arrow keys change the time
+    }
+  }
+
   // When "Free only" is on, keep blocks that are free at the chosen day and time
   const blocks = freeOnly
     ? allNearby.filter((b) => getRate(b, hour, day) === 0)
@@ -89,9 +105,13 @@ export default function ResultsPage({
         {/* Location field pill */}
         <form className="field" onSubmit={handleSearch}>
           <Search size={18} />
-          <input
+          <PlaceSearch
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={setText}
+            onPick={(newPlace) => {
+              setSelectedId(null)
+              onFound(newPlace)
+            }}
             placeholder="Search a place"
           />
           {text && (
@@ -108,16 +128,29 @@ export default function ResultsPage({
 
         <DayChips day={day} setDay={setDay} />
 
-        {/* Time field pill */}
-        <label className="field">
-          <Clock size={18} />
-          <select value={hour} onChange={(e) => setHour(Number(e.target.value))}>
-            {HOURS.map((h) => (
-              <option key={h} value={h}>Arrive at {formatHour(h)}</option>
-            ))}
-          </select>
-          <ChevronDown size={18} className="field-chevron" />
-        </label>
+        {/* Arriving and leaving times, as one bar: "3:00 pm – 5:00 pm" */}
+        <div className="card-field time-range" role="group" aria-label="Parking time" onClick={openArriving}>
+          {/* Each time shows as plain text, with an invisible dropdown on top of it,
+              so the text is exactly as wide as the time (a normal dropdown is as wide as its longest option) */}
+          <span className="time-part">
+            <span aria-hidden="true">{formatHour(hour)}</span>
+            <select ref={arriveSelect} value={hour} onChange={(e) => setHour(Number(e.target.value))} aria-label="Arriving">
+              {ARRIVE_HOURS.map((h) => (
+                <option key={h} value={h}>{formatHour(h)}</option>
+              ))}
+            </select>
+          </span>
+          <span className="time-range-dash" aria-hidden="true">–</span>
+          <span className="time-part">
+            <span aria-hidden="true">{formatHour(leave)}</span>
+            <select value={leave} onChange={(e) => setLeave(Number(e.target.value))} aria-label="Leaving">
+              {LEAVE_HOURS.filter((h) => h > hour).map((h) => (
+                <option key={h} value={h}>{formatHour(h)}</option>
+              ))}
+            </select>
+          </span>
+          <ChevronDown size={18} className="card-icon field-chevron time-range-chevron" />
+        </div>
 
         <div className="list-header">
           <h3>Nearby blocks ({blocks.length})</h3>
@@ -139,6 +172,7 @@ export default function ResultsPage({
             blocks={blocks}
             hour={hour}
             day={day}
+            stay={stay}
             selected={selected}
             onSelect={(block) => setSelectedId(block.id)}
           />
@@ -176,6 +210,8 @@ export default function ResultsPage({
             block={selected}
             hour={hour}
             day={day}
+            stay={stay}
+            leave={leave}
             place={place}
             user={user}
             savedPlaces={savedPlaces}

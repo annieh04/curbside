@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { onAuthStateChanged } from 'firebase/auth'
 import { listenToSavedPlaces } from './savedPlaces'
-import { getDefaultArrival, getMyLocation } from './helpers'
+import { getDefaultArrival, getMyLocation, addRecentSearch } from './helpers'
 import { auth } from './firebase'
 import Header from './components/Header'
 import SearchPage from './pages/SearchPage'
@@ -15,6 +15,20 @@ export default function App() {
   const [place, setPlace] = useState(null)                // the place the user searched
   const [hour, setHour] = useState(DEFAULT_ARRIVAL.hour)  // next full hour
   const [day, setDay] = useState(DEFAULT_ARRIVAL.day)     // today, or tomorrow after 10 pm
+  const [leave, setLeave] = useState(Math.min(DEFAULT_ARRIVAL.hour + 2, 22)) // when the user leaves
+  const stay = leave - hour                               // hours parked, worked out from the two times
+
+  // Changing the arrival time keeps the same stay length if it still fits before 10 pm,
+  // otherwise the leave time moves to 10 pm
+  function changeArrival(newHour) {
+    setHour(newHour)
+    setLeave(Math.min(newHour + stay, 22))
+  }
+
+  // Leaving can't be at or before arriving
+  function changeLeave(newLeave) {
+    setLeave(Math.max(newLeave, hour + 1))
+  }
   const [user, setUser] = useState(null)
   const [lastPage, setLastPage] = useState('search')      // where to go back to after signing in
   const [savedPlaces, setSavedPlaces] = useState([])
@@ -39,6 +53,7 @@ export default function App() {
 
   // Runs after a search finds a place
   function handleFound(newPlace) {
+    if (!newPlace.isMyLocation) addRecentSearch(newPlace.name) // for the search box's "Recent searches"
     setPlace(newPlace)
     setPage('results')
   }
@@ -84,9 +99,11 @@ export default function App() {
       {page === 'search' && (
         <SearchPage
           hour={hour}
-          setHour={setHour}
+          setHour={changeArrival}
           day={day}
           setDay={setDay}
+          leave={leave}
+          setLeave={changeLeave}
           onFound={handleFound}
           user={user}
           savedPlaces={savedPlaces}
@@ -99,9 +116,11 @@ export default function App() {
         <ResultsPage
           place={place}
           hour={hour}
-          setHour={setHour}
+          setHour={changeArrival}
           day={day}
           setDay={setDay}
+          leave={leave}
+          setLeave={changeLeave}
           onFound={handleFound}
           user={user}
           savedPlaces={savedPlaces}

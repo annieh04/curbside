@@ -1,11 +1,11 @@
 import { useState, useRef } from 'react'
-import { Search, LocateFixed, Clock, ChevronDown, Bookmark, Plus, ArrowRight } from 'lucide-react'
+import { Search, LocateFixed, ChevronDown, Bookmark, Plus, ArrowRight } from 'lucide-react'
 import DayChips from '../components/DayChips'
-import { geocode, formatHour, getMyLocation } from '../helpers'
+import PlaceSearch from '../components/PlaceSearch'
+import { geocode, formatHour, getMyLocation, ARRIVE_HOURS, LEAVE_HOURS } from '../helpers'
 
-const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
 
-export default function SearchPage({ hour, setHour, day, setDay, onFound, user, savedPlaces, onSignInClick, notice }) {
+export default function SearchPage({ hour, setHour, day, setDay, leave, setLeave, onFound, user, savedPlaces, onSignInClick, notice }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -80,13 +80,13 @@ export default function SearchPage({ hour, setHour, day, setDay, onFound, user, 
           <label className="card-label" htmlFor="place-search">Where are you going?</label>
           <div className="card-field">
             <Search size={20} className="card-icon" />
-            <input
+            <PlaceSearch
               id="place-search"
-              ref={searchInput}
+              inputRef={searchInput}
               value={text}
-              onChange={(e) => { setText(e.target.value); setError('') }}
-              placeholder="Search any location"
-              autoComplete="off"
+              onChange={(t) => { setText(t); setError('') }}
+              onPick={onFound}
+              placeholder="Search a place, neighborhood or address"
             />
             <button
               type="button"
@@ -103,15 +103,29 @@ export default function SearchPage({ hour, setHour, day, setDay, onFound, user, 
           <span className="card-label">Arrival Date</span>
           <DayChips day={day} setDay={setDay} labels="short" />
 
-          <label className="card-label" htmlFor="arrival-time">Arrival Time</label>
-          <div className="card-field">
-            <Clock size={20} className="card-icon" />
-            <select id="arrival-time" value={hour} onChange={(e) => setHour(Number(e.target.value))}>
-              {HOURS.map((h) => (
-                <option key={h} value={h}>Arriving: {formatHour(h)}</option>
-              ))}
-            </select>
-            <ChevronDown size={20} className="card-icon field-chevron" />
+          <div className="time-row">
+            <div>
+              <label className="card-label" htmlFor="arrival-time">Arriving</label>
+              <div className="card-field">
+                <select id="arrival-time" value={hour} onChange={(e) => setHour(Number(e.target.value))}>
+                  {ARRIVE_HOURS.map((h) => (
+                    <option key={h} value={h}>{formatHour(h)}</option>
+                  ))}
+                </select>
+                <ChevronDown size={20} className="card-icon field-chevron" />
+              </div>
+            </div>
+            <div>
+              <label className="card-label" htmlFor="leave-time">Leaving</label>
+              <div className="card-field">
+                <select id="leave-time" value={leave} onChange={(e) => setLeave(Number(e.target.value))}>
+                  {LEAVE_HOURS.filter((h) => h > hour).map((h) => (
+                    <option key={h} value={h}>{formatHour(h)}</option>
+                  ))}
+                </select>
+                <ChevronDown size={20} className="card-icon field-chevron" />
+              </div>
+            </div>
           </div>
 
           <div className="card-actions">

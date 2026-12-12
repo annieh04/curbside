@@ -1,5 +1,5 @@
 import { Check, PersonStanding } from 'lucide-react'
-import { getRate, getSchedule, shortHour } from '../helpers'
+import { getRate, getSchedule, shortHour, estimateStay } from '../helpers'
 
 // "$2.00/hr", "Free now" or "No parking now"
 function priceText(block, hour, day) {
@@ -11,16 +11,27 @@ function priceText(block, hour, day) {
   return `$${rate.toFixed(2)}/hr`
 }
 
-// "4 hr limit", "Time limit posted" or "No time limit"
+// "4 hr limit", "Check sign for limit" or "No time limit"
 function limitText(block) {
   if (block.limitHours) return `${block.limitHours} hr limit`
-  if (block.timeLimited) return 'Time limit posted'
+  if (block.limitUnknown) return 'Check sign for limit'
   return 'No time limit'
+}
+
+// The cost of the chosen stay, e.g. "$4.00 for 2 hr", plus a warning if needed
+function stayText(block, hour, day, stay) {
+  const { total, noParkingAt, overLimit } = estimateStay(block, hour, day, stay)
+  if (total === null) return { text: `No parking from ${shortHour(noParkingAt)}`, warn: true }
+  // Free, but there's a limit we can't measure your stay against
+  if (total === 0 && block.limitUnknown) return { text: 'Free · check the posted time limit', warn: false }
+  const cost = total === 0 ? `Free for ${stay} hr` : `$${total.toFixed(2)} for ${stay} hr`
+  if (overLimit) return { text: `${cost} · over the ${block.limitHours} hr limit`, warn: true }
+  return { text: cost, warn: false }
 }
 
 // "8 am–8 pm (free after)", worked out from the schedule
 function paidHoursText(block, day) {
-  if (!block.paid) return block.timeLimited ? 'Time limit posted' : 'No time limit'
+  if (!block.paid) return block.timeLimited ? 'Limit length not in city data' : 'No time limit'
   const paid = getSchedule(block, day).filter((seg) => seg.type === 'paid')
   if (paid.length === 0) return 'Free all day'
   const first = paid[0]
@@ -28,7 +39,6 @@ function paidHoursText(block, day) {
   return `${shortHour(first.start)}–${shortHour(last.end)} (free after)`
 }
 
-// Which tag style to use: paid (blue), free with a time limit (amber), or free with no limit (green)
 // Tag style by what the tag says: "Free always" (green), "Free now" (blue), or a price (default)
 function tagClass(block, hour, day) {
   if (!block.paid && !block.timeLimited) return 'rate-tag free'  // Free always
@@ -36,11 +46,12 @@ function tagClass(block, hour, day) {
   return 'rate-tag'                                              // $ price or no parking
 }
 
-export default function BlockList({ blocks, hour, day, selected, onSelect }) {
+export default function BlockList({ blocks, hour, day, stay, selected, onSelect }) {
   return (
     <div className="block-list">
       {blocks.map((block) => {
         const isSelected = block.id === selected.id
+        const cost = stayText(block, hour, day, stay)
 
         return (
           <button
@@ -68,6 +79,9 @@ export default function BlockList({ blocks, hour, day, selected, onSelect }) {
             <span className={tagClass(block, hour, day)}>
               {block.paid ? `${priceText(block, hour, day)} · ${limitText(block)}` : priceText(block, hour, day)}
             </span>
+
+            {/* Only a warning for the chosen stay (over the limit, or a no-parking time) */}
+            {cost.warn && <div className="card-total warn">{cost.text}</div>}
 
             {/* Paid hours */}
             <div className="muted small">{paidHoursText(block, day)}</div>
