@@ -5,7 +5,7 @@ import { geocode, formatHour, getMyLocation } from '../helpers'
 
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
 
-export default function SearchPage({ hour, setHour, day, setDay, onFound, user, savedPlaces, onSignInClick }) {
+export default function SearchPage({ hour, setHour, day, setDay, onFound, user, savedPlaces, onSignInClick, notice }) {
   const [text, setText] = useState('')
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -98,7 +98,7 @@ export default function SearchPage({ hour, setHour, day, setDay, onFound, user, 
               <LocateFixed size={20} />
             </button>
           </div>
-          {error && <p className="card-error" role="alert">{error}</p>}
+          {(error || notice) && <p className="card-error" role="alert">{error || notice}</p>}
 
           <span className="card-label">Arrival Date</span>
           <DayChips day={day} setDay={setDay} labels="short" />

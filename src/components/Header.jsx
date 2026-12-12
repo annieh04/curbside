@@ -2,7 +2,7 @@ import { signOut } from 'firebase/auth'
 import { MapPin } from 'lucide-react'
 import { auth } from '../firebase'
 
-export default function Header({ user, page, canOpenMap, onSearchClick, onMapClick, onSignInClick }) {
+export default function Header({ user, page, locating, onSearchClick, onMapClick, onSignInClick }) {
   // First letter of the name or email, for users without a photo
   const initial = (user?.displayName || user?.email || '?')[0].toUpperCase()
 
@@ -23,10 +23,9 @@ export default function Header({ user, page, canOpenMap, onSearchClick, onMapCli
         <button
           className={page === 'results' ? 'nav-link active' : 'nav-link'}
           onClick={onMapClick}
-          disabled={!canOpenMap}
-          title={canOpenMap ? undefined : 'Search a place first'}
+          disabled={locating}
         >
-          Parking Map
+          {locating ? 'Finding you…' : 'Parking Map'}
         </button>
       </nav>
 
