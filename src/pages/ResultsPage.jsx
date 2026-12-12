@@ -5,7 +5,7 @@ import ParkingMap from '../components/ParkingMap'
 import BlockDetails from '../components/BlockDetails'
 import DayChips from '../components/DayChips'
 import { isParkable, findNearbyBlocks, buildPayByPhoneLookup } from '../blockData'
-import { geocode, formatHour } from '../helpers'
+import { geocode, formatHour, getRate } from '../helpers'
 
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22]
 
@@ -17,9 +17,9 @@ export default function ResultsPage({
   const [parkableFeatures, setParkableFeatures] = useState(null) // all blocks you can park on
   const [loadError, setLoadError] = useState(false)
   const [selectedId, setSelectedId] = useState(null)
-  const [showFree, setShowFree] = useState(true)                 // include free blocks?
+  const [freeOnly, setFreeOnly] = useState(false)                // show only free blocks?           
   const [payByPhone, setPayByPhone] = useState(new Map())        // block ID -> PayByPhone codes
-  const [availability, setAvailability] = useState({})         // block ID -> usual fullness by hour
+  const [availability, setAvailability] = useState({})           // block ID -> usual fullness by hour
 
   // Load the parking data once, and keep blocks you can park on (paid or free)
   useEffect(() => {
@@ -51,8 +51,10 @@ export default function ResultsPage({
     }))
   }, [parkableFeatures, place, payByPhone, availability])
   
-  // Hide free blocks when the toggle is off
-  const blocks = showFree ? allNearby : allNearby.filter((b) => b.paid)
+  // When "Free only" is on, keep blocks that are free at the chosen day and time
+  const blocks = freeOnly
+    ? allNearby.filter((b) => getRate(b, hour, day) === 0)
+    : allNearby
 
   // The selected block 
   const selected = blocks.find((b) => b.id === selectedId) ?? blocks[0]
@@ -74,7 +76,9 @@ export default function ResultsPage({
   let listMessage = null
   if (loadError) listMessage = 'Could not load parking data.'
   else if (!parkableFeatures) listMessage = 'Loading parking data…'
-  else if (blocks.length === 0) listMessage = 'No street parking found within a 5-minute walk.'
+  else if (blocks.length === 0) listMessage = freeOnly
+    ? 'No free parking within a 5-minute walk at this time.'
+    : 'No street parking found within a 5-minute walk.'
 
   return (
     <main className="results-page">
@@ -120,10 +124,10 @@ export default function ResultsPage({
           <label className="toggle">
             <input
               type="checkbox"
-              checked={showFree}
-              onChange={(e) => setShowFree(e.target.checked)}
+              checked={freeOnly}
+              onChange={(e) => setFreeOnly(e.target.checked)}
             />
-            Show free
+            Free only
           </label>
         </div>
 
